@@ -106,6 +106,7 @@ export interface Field {
   single?: boolean;
   wysiwyg?: boolean | string;
   multiple?: boolean;
+  searchable?: boolean;
   isPreviewImage?: boolean;
   hidden?: boolean;
   taxonomyId?: string;
@@ -119,6 +120,7 @@ export interface Field {
   editable?: boolean;
   required?: boolean;
   encodeEmoji?: boolean;
+  translate?: boolean;
 
   // Date fields
   isPublishDate?: boolean;

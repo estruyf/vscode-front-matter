@@ -15,15 +15,18 @@ import rehypeParse from "rehype-parse";
 import rehypeRemark from "rehype-remark";
 import rehypeStringify from 'rehype-stringify'
 
-import { differenceInSeconds } from "date-fns";
 import { BaseFieldProps } from '../../../models';
 import { FieldMessage, FieldTitle } from '.';
 import { LocalizationKey, localize } from '../../../localization';
-import { useRecoilState } from 'recoil';
+import { useSetRecoilState } from 'recoil';
 import { RequiredFieldsAtom } from '../../state';
 import { useDebounce } from '../../../hooks/useDebounce';
 
 const DEBOUNCE_TIME = 500;
+// How long a local edit keeps precedence over incoming values that are not the echo of our own update
+const EXTERNAL_UPDATE_GRACE = 2000;
+
+const normalize = (val: string | null | undefined): string => val || '';
 
 function markdownToHtml(markdownText: string) {
   const file = unified()
@@ -37,14 +40,48 @@ function markdownToHtml(markdownText: string) {
   return htmlContents.replace(/<del>/g, '<s>').replace(/<\/del>/g, '</s>');
 }
 
-function htmlToMarkdown(htmlText: string) {
+interface MarkdownStyle {
+  bullet?: '-' | '*' | '+';
+  bulletOrdered?: '.' | ')';
+  emphasis?: '_' | '*';
+  strong?: '_' | '*';
+  trailingNewline: boolean;
+}
+
+/**
+ * Detect the markdown style of the stored value, so that an edit keeps the markers the content
+ * already uses instead of the remark-stringify defaults (`*` bullets, `*emphasis*`, ...)
+ */
+function getMarkdownStyle(markdown: string): MarkdownStyle {
+  return {
+    bullet: markdown.match(/^[ \t]*([-*+])[ \t]/m)?.[1] as MarkdownStyle['bullet'],
+    bulletOrdered: markdown.match(/^[ \t]*\d+([.)])[ \t]/m)?.[1] as MarkdownStyle['bulletOrdered'],
+    emphasis: /(^|[^_\w])_(?!_)\S/m.test(markdown) ? '_' : /(^|[^*\w])\*(?!\*)\S/m.test(markdown) ? '*' : undefined,
+    strong: /__\S/.test(markdown) ? '_' : /\*\*\S/.test(markdown) ? '*' : undefined,
+    // A new value keeps the default trailing newline
+    trailingNewline: markdown ? markdown.endsWith('\n') : true
+  };
+}
+
+function htmlToMarkdown(htmlText: string, style?: MarkdownStyle) {
   const file = unified()
     .use(rehypeParse, { emitParseErrors: true, duplicateAttribute: false })
     .use(rehypeRemark)
     .use(remarkGfm)
-    .use(remarkStringify)
+    .use(remarkStringify, {
+      bullet: style?.bullet,
+      bulletOrdered: style?.bulletOrdered,
+      emphasis: style?.emphasis,
+      strong: style?.strong
+    })
     .processSync(htmlText);
-  return String(file);
+
+  // Underscores inside a word never start emphasis, so they don't need the escape
+  let markdown = String(file).replace(/(\w)\\_(?=\w)/g, '$1_');
+  if (style && !style.trailingNewline) {
+    markdown = markdown.replace(/\n$/, '');
+  }
+  return markdown;
 }
 
 export type WYSIWYGType = "html" | "markdown";
@@ -65,14 +102,52 @@ const WysiwygField: React.FunctionComponent<IWysiwygFieldProps> = ({
   limit,
   required
 }: React.PropsWithChildren<IWysiwygFieldProps>) => {
-  const [, setRequiredFields] = useRecoilState(RequiredFieldsAtom);
-  const [lastUpdated, setLastUpdated] = React.useState<number | null>(null);
+  const setRequiredFields = useSetRecoilState(RequiredFieldsAtom);
+  // Timestamp of the last local edit, null when the field is in sync with the front matter
+  const lastTypedRef = React.useRef<number | null>(null);
+  // Last value we sent to, or accepted from, the extension host. Used to recognize the echo of our own update.
+  const lastSentRef = React.useRef<string | undefined>(undefined);
   const [text, setText] = React.useState<string | null | undefined>(type === "html" ? value : markdownToHtml(value || ""));
-  const debouncedText = useDebounce<string | null | undefined>(text, DEBOUNCE_TIME);
 
-  const onTextChange = (newValue: string) => {
+  /**
+   * Convert the editor HTML to the value that gets stored in the front matter
+   */
+  const toFieldValue = (html: string | null | undefined) => normalize(type === "html" ? html : htmlToMarkdown(html || "", getMarkdownStyle(normalize(value))));
+
+  /**
+   * Send the text to the extension host when it is a local edit that was not sent yet
+   */
+  const sendText = (crntText: string | null | undefined) => {
+    if (crntText === undefined || lastTypedRef.current === null) {
+      // Not a local edit (ex. text was set from the incoming value)
+      return;
+    }
+
+    const outgoing = toFieldValue(crntText);
+    const baseline = lastSentRef.current !== undefined ? lastSentRef.current : normalize(value);
+    if (outgoing === baseline) {
+      if (baseline === normalize(value)) {
+        lastTypedRef.current = null;
+      }
+      return;
+    }
+
+    lastSentRef.current = outgoing;
+    onChange(outgoing);
+  };
+
+  // A pending edit is sent when the field unmounts before the debounce time passed (ex. switching files)
+  const debouncedText = useDebounce<string | null | undefined>(text, DEBOUNCE_TIME, sendText);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onTextChange = (newValue: string, _delta: any, source: string) => {
     setText(newValue);
-    setLastUpdated(Date.now());
+
+    // Quill also triggers a change when it normalizes the HTML of the value we passed (source "api"),
+    // only changes made by the user should be sent back to the front matter.
+    if (source === 'user') {
+      lastTypedRef.current = Date.now();
+    }
   }
 
   const modules = React.useMemo(() => {
@@ -138,20 +213,34 @@ const WysiwygField: React.FunctionComponent<IWysiwygFieldProps> = ({
    * Update the text value when the value changes
    */
   React.useEffect(() => {
-    if (text !== value && (lastUpdated === null || differenceInSeconds(Date.now(), lastUpdated) > 2)) {
-      setText(type === "html" ? value : markdownToHtml(value || ""));
+    const incoming = normalize(value);
+
+    if (lastSentRef.current !== undefined && incoming === lastSentRef.current) {
+      // Echo of our own update. When nothing was typed since, the field is in sync again.
+      if (toFieldValue(text) === incoming) {
+        lastTypedRef.current = null;
+      }
+      return;
     }
-    setLastUpdated(null);
+
+    // Could be the (stale) echo of an older update or an external change. While the user is
+    // typing, the local text wins; otherwise the incoming value is applied.
+    const hasPendingEdit =
+      lastTypedRef.current !== null && Date.now() - lastTypedRef.current < EXTERNAL_UPDATE_GRACE;
+    if (hasPendingEdit) {
+      return;
+    }
+
+    lastTypedRef.current = null;
+    lastSentRef.current = incoming;
+    setText(type === "html" ? value : markdownToHtml(value || ""));
   }, [value]);
 
   /**
    * Update the value when the debounced text changes
    */
   React.useEffect(() => {
-    if (debouncedText !== undefined && value !== debouncedText && lastUpdated !== null) {
-      const valueToUpdate = type === "html" ? debouncedText : htmlToMarkdown(debouncedText || "");
-      onChange(valueToUpdate || "");
-    }
+    sendText(debouncedText);
   }, [debouncedText]);
 
   return (

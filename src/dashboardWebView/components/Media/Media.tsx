@@ -1,7 +1,7 @@
 import { Messenger } from '@estruyf/vscode/dist/client';
 import { ArrowUpTrayIcon } from '@heroicons/react/24/outline';
 import * as React from 'react';
-import { useRecoilState, useRecoilValue } from 'recoil';
+import { useRecoilValue, useSetRecoilState } from 'recoil';
 import {
   LoadingAtom,
   MediaFoldersAtom,
@@ -32,6 +32,7 @@ import { MediaInfo } from '../../../models';
 import * as l10n from '@vscode/l10n';
 import { LocalizationKey } from '../../../localization';
 import { MediaItemPanel } from './MediaItemPanel';
+import { MediaPastePanel } from './MediaPastePanel';
 import { FilesProvider } from '../../providers/FilesProvider';
 import { SortOption } from '../../constants/SortOption';
 import { Pagination } from '../Header/Pagination';
@@ -47,7 +48,7 @@ export const Media: React.FunctionComponent<IMediaProps> = () => {
   const folders = useRecoilValue(MediaFoldersAtom);
   const loading = useRecoilValue(LoadingAtom);
   const crntSorting = useRecoilValue(SortingAtom);
-  const [, setPagedItems] = useRecoilState(PagedItems);
+  const setPagedItems = useSetRecoilState(PagedItems);
   const totalMedia = useRecoilValue(MediaTotalSelector);
   const { pageSetNr } = usePagination(settings?.dashboardState.contents.pagination);
   const showFooterPagination = totalMedia > pageSetNr;
@@ -143,9 +144,12 @@ export const Media: React.FunctionComponent<IMediaProps> = () => {
       });
     }
 
-    setPagedItems(mediaFiles.map((m) => m.fsPath));
     return mediaFiles;
   }, [media, viewData, currentStaticFolder, settings?.staticFolder]);
+
+  useEffect(() => {
+    setPagedItems(allMedia.map((m) => m.fsPath));
+  }, [allMedia]);
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
@@ -183,6 +187,8 @@ export const Media: React.FunctionComponent<IMediaProps> = () => {
     <FilesProvider files={allMedia}>
       <PageLayout>
         <div className="w-full h-full pb-6" {...getRootProps()}>
+          <MediaPastePanel />
+
           {viewData?.data?.filePath && (
             <div className={`text-lg text-center mb-6`}>
               <p>{l10n.t(LocalizationKey.dashboardMediaMediaDescription)}</p>

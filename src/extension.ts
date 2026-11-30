@@ -2,6 +2,7 @@ import { GitListener } from './listeners/general/GitListener';
 import * as vscode from 'vscode';
 import { COMMAND_NAME, CONTEXT, EXTENSION_NAME } from './constants';
 import { MarkdownFoldingProvider } from './providers/MarkdownFoldingProvider';
+import { MediaPasteProvider } from './providers/MediaPasteProvider';
 import { PanelProvider } from './panelWebView/PanelProvider';
 import {
   DashboardSettings,
@@ -85,6 +86,7 @@ export async function activate(context: vscode.ExtensionContext) {
   PagesListener.startWatchers();
 
   collection = vscode.languages.createDiagnosticCollection('frontMatter');
+  subscriptions.push(collection);
 
   // Pages dashboard
   Dashboard.init();
@@ -114,7 +116,10 @@ export async function activate(context: vscode.ExtensionContext) {
   );
 
   // Folding the front matter of markdown files
-  MarkdownFoldingProvider.register();
+  MarkdownFoldingProvider.register(subscriptions);
+
+  // Pasting media into the content files
+  MediaPasteProvider.register(subscriptions);
 
   // Register the taxonomy commands
   Taxonomy.registerCommands(subscriptions);
@@ -228,7 +233,7 @@ export async function activate(context: vscode.ExtensionContext) {
   Cache.registerCommands();
 
   // Register the URI handler
-  UriHandler.register();
+  UriHandler.register(subscriptions);
 
   // Subscribe all commands
   subscriptions.push(PanelView, collapseAll, fmStatusBarItem);

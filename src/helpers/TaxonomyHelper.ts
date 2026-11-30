@@ -17,7 +17,8 @@ import { Notifications } from './Notifications';
 import { ArticleHelper } from './ArticleHelper';
 import { ContentType } from './ContentType';
 import { readFileAsync, writeFileAsync } from '../utils';
-import { Config, JsonDB } from 'node-json-db';
+import { JsonDB } from 'node-json-db';
+import { createJsonDb } from './JsonDbHelper';
 import { Folders } from '../commands';
 import { join } from 'path';
 import { SettingsListener as PanelSettingsListener } from '../listeners/panel';
@@ -47,7 +48,7 @@ export class TaxonomyHelper {
     );
     const dbPath = join(dbFolder, LocalStore.taxonomyDatabaseFile);
 
-    TaxonomyHelper.db = new JsonDB(new Config(dbPath, true, false, '/'));
+    TaxonomyHelper.db = createJsonDb(dbPath);
   }
 
   /**
@@ -346,7 +347,8 @@ export class TaxonomyHelper {
 
           if (mdFile) {
             try {
-              const article = FrontMatterParser.fromFile(mdFile);
+              // The path is needed to get the content type of the folder
+              const article = { ...FrontMatterParser.fromFile(mdFile), path: file.fsPath };
               const contentType = await ArticleHelper.getContentType(article);
 
               const fieldNames: string[] = this.getFieldsHierarchy(taxonomyType, contentType);
@@ -355,7 +357,7 @@ export class TaxonomyHelper {
                 const { data } = article;
                 let taxonomies: string | string[] = ContentType.getFieldValue(data, fieldNames);
                 if (typeof taxonomies === 'string') {
-                  taxonomies = taxonomies.split(`,`);
+                  taxonomies = taxonomies.split(`,`).map((t) => t.trim());
                 }
 
                 let needsFileUpdate = false;
@@ -481,7 +483,8 @@ export class TaxonomyHelper {
 
           if (mdFile) {
             try {
-              const article = FrontMatterParser.fromFile(mdFile);
+              // The path is needed to get the content type of the folder
+              const article = { ...FrontMatterParser.fromFile(mdFile), path: file.fsPath };
               const contentType = await ArticleHelper.getContentType(article);
 
               const oldFieldNames: string[] = this.getFieldsHierarchy(oldType, contentType);
@@ -495,10 +498,10 @@ export class TaxonomyHelper {
                   ContentType.getFieldValue(data, newFieldNames) || [];
 
                 if (typeof oldTaxonomies === 'string') {
-                  oldTaxonomies = oldTaxonomies.split(',');
+                  oldTaxonomies = oldTaxonomies.split(',').map((t) => t.trim());
                 }
                 if (typeof newTaxonomies === 'string') {
-                  newTaxonomies = newTaxonomies.split(',');
+                  newTaxonomies = newTaxonomies.split(',').map((t) => t.trim());
                 }
 
                 if (oldTaxonomies && oldTaxonomies.length > 0) {

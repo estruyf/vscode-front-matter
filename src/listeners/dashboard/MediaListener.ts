@@ -7,8 +7,12 @@ import { commands, env, ProgressLocation, Uri, window, workspace } from 'vscode'
 import { COMMAND_NAME } from '../../constants';
 import * as os from 'os';
 import { Folders } from '../../commands';
-import { PostMessageData, UnmappedMedia } from '../../models';
-import { FilesHelper, MediaLibrary } from '../../helpers';
+import { MediaInfo, PostMessageData, UnmappedMedia } from '../../models';
+import { decodeBase64, FilesHelper, MediaLibrary } from '../../helpers';
+import { Dashboard } from '../../commands/Dashboard';
+import { lookup } from 'mime-types';
+import imageSize from 'image-size';
+import { ISizeCalculationResult } from 'image-size/dist/types/interface';
 import { existsAsync, flattenObjectKeys } from '../../utils';
 import { join, parse } from 'path';
 import { LocalizationKey, localize } from '../../localization';
@@ -26,14 +30,17 @@ export class MediaListener extends BaseListener {
         this.sendMediaFiles(page, folder, sorting);
         break;
       case DashboardMessage.refreshMedia:
-        MediaHelpers.resetMedia();
+        MediaHelpers.resetMedia(false);
         this.sendMediaFiles(0, msg?.payload?.folder);
         break;
       case DashboardMessage.uploadMedia:
         this.store(msg?.payload);
         break;
+      case DashboardMessage.uploadPastedMedia:
+        await this.storePastedMedia(msg);
+        break;
       case DashboardMessage.deleteMedia:
-        this.delete(msg?.payload);
+        await this.delete(msg?.payload);
         break;
       case DashboardMessage.revealMedia:
         this.openFileInFinder(msg?.payload?.file);
@@ -161,7 +168,7 @@ export class MediaListener extends BaseListener {
    * @param sorting
    */
   public static async sendMediaFiles(page = 0, folder = '', sorting: SortingOption | null = null) {
-    MediaLibrary.reset();
+    await MediaLibrary.reset();
     const files = await MediaHelpers.getMedia(page, folder, sorting);
     this.sendMsg(DashboardCommand.media, files);
   }
@@ -173,9 +180,9 @@ export class MediaListener extends BaseListener {
   private static openFileInFinder(file: string) {
     if (file) {
       if (os.type() === 'Linux' && env.remoteName?.toLowerCase() === 'wsl') {
-        commands.executeCommand('remote-wsl.revealInExplorer', Uri.parse(file));
+        commands.executeCommand('remote-wsl.revealInExplorer', Uri.file(file));
       } else {
-        commands.executeCommand('revealFileInOS', Uri.parse(file));
+        commands.executeCommand('revealFileInOS', Uri.file(file));
       }
     }
   }
@@ -206,33 +213,36 @@ export class MediaListener extends BaseListener {
       return;
     }
 
-    const mediaLib = MediaLibrary.getInstance();
-    const allMetadata = await mediaLib.getAll();
-    const allFilePaths = flattenObjectKeys(allMetadata);
+    try {
+      const mediaLib = MediaLibrary.getInstance();
+      const allMetadata = await mediaLib.getAll();
+      const allFilePaths = flattenObjectKeys(allMetadata);
 
-    const filesEndingWith = allFilePaths.filter((f) => f.endsWith(payload));
+      const filesEndingWith = allFilePaths.filter((f) => f.endsWith(payload));
 
-    // Check if the files exist
-    const unmappedFiles: UnmappedMedia[] = [];
-    for (const file of filesEndingWith) {
-      const absPath = FilesHelper.relToAbsPath(file);
-      if (!(await existsAsync(absPath))) {
-        const parsedPath = MediaLibrary.parsePath(absPath);
-        const metadata = await mediaLib.get(parsedPath);
-        if (metadata) {
-          unmappedFiles.push({
-            file,
-            absPath,
-            metadata: {
-              ...(metadata as { [key: string]: any })
-            }
-          } as UnmappedMedia);
+      // Check if the files exist
+      const unmappedFiles: UnmappedMedia[] = [];
+      for (const file of filesEndingWith) {
+        const absPath = FilesHelper.relToAbsPath(file);
+        if (!(await existsAsync(absPath))) {
+          const parsedPath = MediaLibrary.parsePath(absPath);
+          const metadata = await mediaLib.get(parsedPath);
+          if (metadata) {
+            unmappedFiles.push({
+              file,
+              absPath,
+              metadata: {
+                ...(metadata as { [key: string]: any })
+              }
+            } as UnmappedMedia);
+          }
         }
       }
-    }
 
-    if (unmappedFiles && unmappedFiles.length > 0) {
+      // Always reply, the dashboard waits for the response
       this.sendRequest(command as DashboardCommand, requestId, unmappedFiles);
+    } catch (e) {
+      this.sendError(command as DashboardCommand, requestId, (e as Error)?.message || e);
     }
   }
 
@@ -253,7 +263,7 @@ export class MediaListener extends BaseListener {
       }
 
       this.timers[folderPath] = setTimeout(() => {
-        MediaHelpers.resetMedia();
+        MediaHelpers.resetMedia(false);
         this.sendMediaFiles(0, folder || '');
         delete this.timers[folderPath];
       }, 500);
@@ -263,13 +273,69 @@ export class MediaListener extends BaseListener {
   }
 
   /**
+   * Store a pasted media file in the selected folder and report the stored file
+   * back to the dashboard so it can collect the metadata and insert it.
+   * @param msg
+   */
+  private static async storePastedMedia({ command, payload, requestId }: PostMessageData) {
+    if (!command || !requestId) {
+      return;
+    }
+
+    const { fileName, contents, folder } = payload ?? {};
+    if (!fileName || !contents || !folder) {
+      this.sendError(command as DashboardCommand, requestId, 'Missing paste information');
+      return;
+    }
+
+    const data = decodeBase64(contents);
+    if (!data) {
+      this.sendError(command as DashboardCommand, requestId, 'Invalid media contents');
+      return;
+    }
+
+    let fsPath: string | undefined;
+    try {
+      fsPath = await MediaHelpers.saveMediaBuffer(fileName, data.data, folder);
+    } catch (e) {
+      fsPath = undefined;
+    }
+
+    if (!fsPath) {
+      this.sendError(command as DashboardCommand, requestId, 'Could not store the media');
+      return;
+    }
+
+    const mimeType = lookup(fsPath) || undefined;
+
+    let dimensions: ISizeCalculationResult | undefined;
+    try {
+      dimensions = mimeType?.startsWith('image/') ? imageSize(fsPath) : undefined;
+    } catch {
+      dimensions = undefined;
+    }
+
+    MediaHelpers.resetMedia(false);
+    this.sendRequest(command as DashboardCommand, requestId, {
+      filename: parse(fsPath).base,
+      fsPath,
+      vsPath: Dashboard.getWebview()?.asWebviewUri(Uri.file(fsPath))?.toString(),
+      dimensions,
+      mimeType,
+      metadata: {}
+    } as MediaInfo);
+
+    this.sendMediaFiles(0, folder);
+  }
+
+  /**
    * Delete a media file
    * @param data
    */
-  private static delete(data: { file: string; page: number; folder: string | null }) {
+  private static async delete(data: { file: string; page: number; folder: string | null }) {
     try {
-      MediaHelpers.deleteFile(data.file);
-      this.sendMediaFiles(data.page || 0, data.folder || '');
+      await MediaHelpers.deleteFile(data.file);
+      await this.sendMediaFiles(data.page || 0, data.folder || '');
     } catch {
       // Do nothing
     }
