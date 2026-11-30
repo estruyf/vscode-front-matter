@@ -12,6 +12,7 @@ import { Snippets } from './SnippetsView/Snippets';
 import { FEATURE_FLAG, GeneralCommands } from '../../constants';
 import { Messenger, messageHandler } from '@estruyf/vscode/dist/client';
 import { TaxonomyView } from './TaxonomyView';
+import { InsightsView } from './InsightsView';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import { routePaths } from '..';
 import { useEffect, useMemo, useState } from 'react';
@@ -52,6 +53,10 @@ export const App: React.FunctionComponent<IAppProps> = ({
 
   const allowTaxonomyView = useMemo(() => {
     return isAllowed(mode?.features || [], FEATURE_FLAG.dashboard.taxonomy.view);
+  }, [mode?.features]);
+
+  const allowInsightsView = useMemo(() => {
+    return isAllowed(mode?.features || [], FEATURE_FLAG.dashboard.insights.view);
   }, [mode?.features]);
 
   const checkDevMode = (retry = 0) => {
@@ -168,6 +173,10 @@ Stack: ${componentStack}`,
 
           {allowTaxonomyView && (
             <Route path={routePaths.taxonomy} element={<TaxonomyView pages={pages} />} />
+          )}
+
+          {allowInsightsView && (
+            <Route path={routePaths.insights} element={<InsightsView pages={pages} />} />
           )}
 
           <Route path={routePaths.settings} element={<SettingsView />} />

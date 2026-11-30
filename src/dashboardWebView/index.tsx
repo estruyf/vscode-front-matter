@@ -49,6 +49,7 @@ export const routePaths: { [name: string]: string } = {
   snippets: '/snippets',
   data: '/data',
   taxonomy: '/taxonomy',
+  insights: '/insights',
   settings: '/settings',
 };
 

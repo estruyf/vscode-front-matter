@@ -724,6 +724,10 @@ export enum LocalizationKey {
    */
   dashboardHeaderTabsTaxonomies = 'dashboard.header.tabs.taxonomies',
   /**
+   * Insights
+   */
+  dashboardHeaderTabsInsights = 'dashboard.header.tabs.insights',
+  /**
    * Change to grid
    */
   dashboardHeaderViewSwitchToGrid = 'dashboard.header.viewSwitch.toGrid',
@@ -1271,6 +1275,118 @@ export enum LocalizationKey {
    * Categories
    */
   dashboardTaxonomyViewTaxonomyViewNavigationItemCategories = 'dashboard.taxonomyView.taxonomyView.navigationItem.categories',
+  /**
+   * Years
+   */
+  dashboardInsightsViewNavigationBarTitle = 'dashboard.insightsView.navigationBar.title',
+  /**
+   * All years
+   */
+  dashboardInsightsViewNavigationItemAllYears = 'dashboard.insightsView.navigationItem.allYears',
+  /**
+   * No published content with a date yet. Insights count the content that has a publish date.
+   */
+  dashboardInsightsViewEmpty = 'dashboard.insightsView.empty',
+  /**
+   * {0} published items without a date are not counted.
+   */
+  dashboardInsightsViewUndated = 'dashboard.insightsView.undated',
+  /**
+   * Nothing yet.
+   */
+  dashboardInsightsViewNoneYet = 'dashboard.insightsView.noneYet',
+  /**
+   * {0} days
+   */
+  dashboardInsightsViewDays = 'dashboard.insightsView.days',
+  /**
+   * {0} posts
+   */
+  dashboardInsightsViewPosts = 'dashboard.insightsView.posts',
+  /**
+   * Published
+   */
+  dashboardInsightsViewTilePublished = 'dashboard.insightsView.tile.published',
+  /**
+   * Since {0}
+   */
+  dashboardInsightsViewTilePublishedSince = 'dashboard.insightsView.tile.published.since',
+  /**
+   * Per year on average
+   */
+  dashboardInsightsViewTilePerYear = 'dashboard.insightsView.tile.perYear',
+  /**
+   * Since the last post
+   */
+  dashboardInsightsViewTileSinceLast = 'dashboard.insightsView.tile.sinceLast',
+  /**
+   * Drafts
+   */
+  dashboardInsightsViewTileDrafts = 'dashboard.insightsView.tile.drafts',
+  /**
+   * {0} scheduled
+   */
+  dashboardInsightsViewTileScheduled = 'dashboard.insightsView.tile.scheduled',
+  /**
+   * Posts per year
+   */
+  dashboardInsightsViewChartPerYear = 'dashboard.insightsView.chart.perYear',
+  /**
+   * Select a year to see what you published in it.
+   */
+  dashboardInsightsViewChartPerYearHint = 'dashboard.insightsView.chart.perYear.hint',
+  /**
+   * Posts per month in {0}
+   */
+  dashboardInsightsViewChartPerMonth = 'dashboard.insightsView.chart.perMonth',
+  /**
+   * {0}: {1} posts
+   */
+  dashboardInsightsViewChartBar = 'dashboard.insightsView.chart.bar',
+  /**
+   * Top tags
+   */
+  dashboardInsightsViewTagsAllTime = 'dashboard.insightsView.tags.allTime',
+  /**
+   * Top tags in {0}
+   */
+  dashboardInsightsViewTagsYear = 'dashboard.insightsView.tags.year',
+  /**
+   * Categories in {0}
+   */
+  dashboardInsightsViewCategoriesYear = 'dashboard.insightsView.categories.year',
+  /**
+   * Posts in {0}
+   */
+  dashboardInsightsViewYearPosts = 'dashboard.insightsView.year.posts',
+  /**
+   * {0} compared to {1}
+   */
+  dashboardInsightsViewYearComparedTo = 'dashboard.insightsView.year.comparedTo',
+  /**
+   * The first year
+   */
+  dashboardInsightsViewYearFirstYear = 'dashboard.insightsView.year.firstYear',
+  /**
+   * Busiest month
+   */
+  dashboardInsightsViewYearBusiestMonth = 'dashboard.insightsView.year.busiestMonth',
+  /**
+   * Months with a post
+   */
+  dashboardInsightsViewYearActiveMonths = 'dashboard.insightsView.year.activeMonths',
+  /**
+   * Previous year
+   */
+  dashboardInsightsViewYearPrevious = 'dashboard.insightsView.year.previous',
+  /**
+   * Next year
+   */
+  dashboardInsightsViewYearNext = 'dashboard.insightsView.year.next',
+  /**
+   * Nothing published in {0}.
+   */
+  dashboardInsightsViewYearNoPosts = 'dashboard.insightsView.year.noPosts',
   /**
    * View does not exist
    */

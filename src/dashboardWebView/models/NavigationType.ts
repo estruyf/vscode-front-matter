@@ -5,5 +5,6 @@ export enum NavigationType {
   Data = 'data',
   Snippets = 'snippets',
   Taxonomy = 'taxonomy',
+  Insights = 'insights',
   Settings = 'settings'
 }

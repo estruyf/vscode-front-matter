@@ -1,5 +1,11 @@
 # Change Log
 
+## [10.15.0] - 2026-xx-xx - [Release notes](https://beta.frontmatter.codes/updates/v10.15.0)
+
+### ✨ New features
+
+- New **Insights** tab in the dashboard showing what you published over the years: posts per year, top tags, drafts, and the days since your last post. Select a year (or step through them with the arrows or the ← → keys) to see its posts per month, busiest month, top tags and categories, and the list of posts published that year. The tab can be hidden in a mode with the `dashboard.insights.view` feature flag
+
 ## [10.14.0] - 2026-11-11 - [Release notes](https://beta.frontmatter.codes/updates/v10.14.0)
 
 ### ⚠️ Breaking changes

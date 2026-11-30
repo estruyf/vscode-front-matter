@@ -1,4 +1,4 @@
-import { PhotoIcon, ScissorsIcon, TagIcon, CircleStackIcon } from '@heroicons/react/24/solid';
+import { PhotoIcon, ScissorsIcon, TagIcon, CircleStackIcon, ChartBarIcon } from '@heroicons/react/24/solid';
 import * as React from 'react';
 import { useRecoilValue } from 'recoil';
 import { FeatureFlag } from '../../../components/features/FeatureFlag';
@@ -59,6 +59,14 @@ export const Tabs: React.FunctionComponent<ITabsProps> = ({
           <Tab navigationType={NavigationType.Taxonomy} onNavigate={onNavigate}>
             <TagIcon className={`h-4 w-auto mr-2`} />
             <span>{l10n.t(LocalizationKey.dashboardHeaderTabsTaxonomies)}</span>
+          </Tab>
+        </li>
+      </FeatureFlag>
+      <FeatureFlag features={mode?.features || DEFAULT_DASHBOARD_FEATURE_FLAGS} flag={FEATURE_FLAG.dashboard.insights.view}>
+        <li role="presentation">
+          <Tab navigationType={NavigationType.Insights} onNavigate={onNavigate}>
+            <ChartBarIcon className={`h-4 w-auto mr-2`} />
+            <span>{l10n.t(LocalizationKey.dashboardHeaderTabsInsights)}</span>
           </Tab>
         </li>
       </FeatureFlag>

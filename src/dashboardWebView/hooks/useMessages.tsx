@@ -69,6 +69,9 @@ export default function useMessages() {
         } else if (message.payload?.type === NavigationType.Snippets) {
           setView(NavigationType.Snippets);
           navigate(routePaths[NavigationType.Snippets]);
+        } else if (message.payload?.type === NavigationType.Insights) {
+          setView(NavigationType.Insights);
+          navigate(routePaths[NavigationType.Insights]);
         }
         break;
       case DashboardCommand.settings:

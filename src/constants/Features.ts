@@ -20,6 +20,9 @@ export const FEATURE_FLAG = {
     },
     taxonomy: {
       view: 'dashboard.taxonomy.view'
+    },
+    insights: {
+      view: 'dashboard.insights.view'
     }
   }
 };
