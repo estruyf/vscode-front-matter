@@ -12,15 +12,15 @@ export const processArticlePlaceholdersFromData = (
   const titleField = getTitleField();
   if (value.includes('{{title}}') && data[titleField]) {
     const regex = new RegExp('{{title}}', 'g');
-    value = value.replace(regex, data[titleField] || '');
+    // A replacer function keeps `$&`, `$$`, ... in the title as is
+    value = value.replace(regex, () => data[titleField] || '');
   }
 
   if (value.includes('{{slug}}')) {
     const regex = new RegExp('{{slug}}', 'g');
-    value = value.replace(
-      regex,
-      SlugHelper.createSlug(data[titleField] || '', data, filePath, contentType.slugTemplate) || ''
-    );
+    const slug =
+      SlugHelper.createSlug(data[titleField] || '', data, filePath, contentType.slugTemplate) || '';
+    value = value.replace(regex, () => slug);
   }
 
   return value;
@@ -44,22 +44,21 @@ export const processArticlePlaceholdersFromPath = async (
 
   if (value.includes('{{title}}')) {
     const regex = new RegExp('{{title}}', 'g');
-    value = value.replace(regex, article.data[titleField] || '');
+    value = value.replace(regex, () => article.data[titleField] || '');
   }
 
   if (value.includes('{{slug}}') && filePath) {
     const contentType = article ? await ArticleHelper.getContentType(article) : undefined;
     if (contentType) {
       const regex = new RegExp('{{slug}}', 'g');
-      value = value.replace(
-        regex,
+      const slug =
         SlugHelper.createSlug(
           article.data[titleField] || '',
           article.data,
           filePath,
           contentType.slugTemplate
-        ) || ''
-      );
+        ) || '';
+      value = value.replace(regex, () => slug);
     }
   }
 

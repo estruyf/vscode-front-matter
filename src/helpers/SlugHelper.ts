@@ -27,7 +27,9 @@ export class SlugHelper {
       if (slugTemplate.includes('{{title}}')) {
         const regex = new RegExp('{{title}}', 'g');
         const separator = (Settings.get(SETTING_FILE_SLUG_SEPARATOR) as string) || '-';
-        slugTemplate = slugTemplate.replace(regex, articleTitle.toLowerCase().replace(/\s/g, separator));
+        const title = articleTitle.toLowerCase().replace(/\s/g, separator);
+        // A replacer function keeps `$&`, `$$`, ... in the title as is
+        slugTemplate = slugTemplate.replace(regex, () => title);
       }
 
       // The template can contain multiple placeholders
@@ -40,7 +42,7 @@ export class SlugHelper {
         const file = parse(filePath || '');
         const fileName = file.name;
         const regex = new RegExp('{{fileName}}', 'g');
-        slugTemplate = slugTemplate.replace(regex, fileName);
+        slugTemplate = slugTemplate.replace(regex, () => fileName);
       }
 
       if (slugTemplate.includes(`{{sluggedFileName}}`)) {

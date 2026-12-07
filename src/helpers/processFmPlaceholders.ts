@@ -33,7 +33,8 @@ export const processFmPlaceholders = (value: string, fmData: { [key: string]: an
               value = value.replace(match, formattedDate);
             }
           } else if (fieldValue) {
-            value = value.replace(match, fieldValue);
+            // A replacer function keeps `$&`, `$$`, ... in the value as is
+            value = value.replace(match, () => fieldValue);
           }
         } else {
           // Get the field name
@@ -44,7 +45,7 @@ export const processFmPlaceholders = (value: string, fmData: { [key: string]: an
 
           // Replace the placeholder with the field value
           if (fieldValue) {
-            value = value.replace(match, fieldValue);
+            value = value.replace(match, () => fieldValue);
           }
         }
       }
