@@ -23,7 +23,10 @@ export const processI18nPlaceholders = (
             if (ignore.startsWith('ignore:')) {
               ignore = ignore.replace('ignore:', '');
 
-              if (ignore.includes(contentFolder.locale)) {
+              // Compare against each locale in the list, a substring check would also
+              // ignore `en` for `ignore:en-US`
+              const ignoredLocales = ignore.split(',').map((locale) => locale.trim());
+              if (ignoredLocales.includes(contentFolder.locale)) {
                 value = value.replace(match, '');
               } else {
                 value = value.replace(match, contentFolder.locale);
