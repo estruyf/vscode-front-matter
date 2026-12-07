@@ -30,7 +30,7 @@ export const processFmPlaceholders = (value: string, fmData: { [key: string]: an
             const date = fieldValue ? new Date(fieldValue) : undefined;
             if (date && DateHelper.isValid(date)) {
               const formattedDate = formatInTimezone(date, dateFormat);
-              value = value.replace(match, formattedDate);
+              value = value.replace(match, () => formattedDate);
             }
           } else if (fieldValue) {
             // A replacer function keeps `$&`, `$$`, ... in the value as is

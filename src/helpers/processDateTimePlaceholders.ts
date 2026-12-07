@@ -21,7 +21,7 @@ export const processDateTimePlaceholders = (value: string, articleDate?: Date) =
             if (dateFormat) {
               if (dateFormat && typeof dateFormat === 'string') {
                 const formattedDate = formatInTimezone(articleDate || new Date(), dateFormat);
-                value = value.replace(match, formattedDate);
+                value = value.replace(match, () => formattedDate);
               } else {
                 value = value.replace(match, (articleDate || new Date()).toISOString());
               }

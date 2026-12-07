@@ -14,6 +14,7 @@
 
 - [#1081](https://github.com/estruyf/vscode-front-matter/issues/1081): Fix `{{locale|ignore:...}}` also ignoring locales that are only part of a listed locale (ex. `en` for `ignore:en-US`) thanks to [Haekal Sandewang](https://github.com/kalongol)
 - [#1083](https://github.com/estruyf/vscode-front-matter/issues/1083): Keep `$&`, `$$`, `` $` `` and `$'` in titles, file names, slugs, and front matter values when they are inserted in placeholders thanks to [Haekal Sandewang](https://github.com/kalongol)
+- [#1085](https://github.com/estruyf/vscode-front-matter/issues/1085): Keep `$` sequences in folder names for `{{pathToken.*}}` placeholders, in date formats, and in front matter values of `removeQuotes` fields
 
 ## [10.14.0] - 2026-11-11 - [Release notes](https://beta.frontmatter.codes/updates/v10.14.0)
 

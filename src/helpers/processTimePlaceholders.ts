@@ -12,7 +12,8 @@ export const processTimePlaceholders = (value: string, dateFormat?: string, arti
       const regex = new RegExp('{{now}}', 'g');
 
       if (dateFormat && typeof dateFormat === 'string') {
-        value = value.replace(regex, formatInTimezone(articleDate || new Date(), dateFormat));
+        const formattedDate = formatInTimezone(articleDate || new Date(), dateFormat);
+        value = value.replace(regex, () => formattedDate);
       } else {
         value = value.replace(regex, (articleDate || new Date()).toISOString());
       }

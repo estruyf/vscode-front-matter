@@ -13,7 +13,7 @@ export const processPathPlaceholders = (
     if (value.includes(relPathToken) && contentFolder?.path) {
       const dirName = dirname(filePath);
       const relPath = parseWinPath(relative(contentFolder.path, dirName));
-      value = value.replace(relPathToken, relPath);
+      value = value.replace(relPathToken, () => relPath);
     }
 
     const regex = /{{pathToken.(\d+|relPath)}}/g;
@@ -26,10 +26,12 @@ export const processPathPlaceholders = (
         if (tokenIndex === 'relPath') {
           // Return path without the file name
           const relFilePath = filePath.replace(contentFolder?.path || '', '');
-          value = value.replace(match, relFilePath.substring(0, relFilePath.lastIndexOf('/')));
+          const relDirPath = relFilePath.substring(0, relFilePath.lastIndexOf('/'));
+          value = value.replace(match, () => relDirPath);
         } else {
           // Get the token from the path
-          value = value.replace(match, pathTokens[Number(tokenIndex)]);
+          const pathToken = pathTokens[Number(tokenIndex)];
+          value = value.replace(match, () => pathToken);
         }
       }
     }

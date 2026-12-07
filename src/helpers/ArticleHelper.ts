@@ -402,20 +402,12 @@ export class ArticleHelper {
     if (removeQuotes && removeQuotes.length) {
       for (const toRemove of removeQuotes) {
         if (article && article.data && article.data[toRemove]) {
-          if (commaSeparated?.includes(toRemove)) {
-            const textToReplace = article.data[toRemove].join(', ');
-            newMarkdown = newMarkdown.replace(`'${textToReplace}'`, textToReplace);
-            newMarkdown = newMarkdown.replace(`"${textToReplace}"`, textToReplace);
-          } else {
-            newMarkdown = newMarkdown.replace(
-              `'${article.data[toRemove]}'`,
-              article.data[toRemove]
-            );
-            newMarkdown = newMarkdown.replace(
-              `"${article.data[toRemove]}"`,
-              article.data[toRemove]
-            );
-          }
+          const textToReplace = commaSeparated?.includes(toRemove)
+            ? article.data[toRemove].join(', ')
+            : `${article.data[toRemove]}`;
+          // A replacer function keeps `$&`, `$$`, ... in the value as is
+          newMarkdown = newMarkdown.replace(`'${textToReplace}'`, () => textToReplace);
+          newMarkdown = newMarkdown.replace(`"${textToReplace}"`, () => textToReplace);
         }
       }
     }
