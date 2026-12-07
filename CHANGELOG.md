@@ -10,6 +10,11 @@
 
 - [#1080](https://github.com/estruyf/vscode-front-matter/pull/1080): Simplified Chinese translations for the media paste dialog thanks to [Felix Wang](https://github.com/felix-windsor)
 
+### 🐞 Fixes
+
+- [#1081](https://github.com/estruyf/vscode-front-matter/issues/1081): Fix `{{locale|ignore:...}}` also ignoring locales that are only part of a listed locale (ex. `en` for `ignore:en-US`) thanks to [Haekal Sandewang](https://github.com/kalongol)
+- [#1083](https://github.com/estruyf/vscode-front-matter/issues/1083): Keep `$&`, `$$`, `` $` `` and `$'` in titles, file names, slugs, and front matter values when they are inserted in placeholders thanks to [Haekal Sandewang](https://github.com/kalongol)
+
 ## [10.14.0] - 2026-11-11 - [Release notes](https://beta.frontmatter.codes/updates/v10.14.0)
 
 ### ⚠️ Breaking changes
