@@ -18,6 +18,8 @@ import { TaxonomyType } from '../models';
 import { sleep } from '../utils';
 
 export class Copilot {
+  private static defaultFamily = 'gpt-5.6-luna';
+
   private static personality =
     'You are a CMS expert specializing in Front Matter CMS. Your task is to assist the user in generating optimized content for their article.';
 
@@ -264,20 +266,34 @@ Example: SEO, website optimization, digital marketing.`
    * @returns A Promise that resolves to the chat model.
    */
   private static async getModel(retry = 0): Promise<LanguageModelChat | undefined> {
-    // const models = await lm.selectChatModels({
-    //   vendor: 'copilot'
-    // });
-    // console.log(models);
-    const [model] = await lm.selectChatModels({
-      vendor: 'copilot',
-      family: Settings.get<string>(SETTING_COPILOT_FAMILY) || 'gpt-5-mini'
-    });
+    const models = await lm.selectChatModels({ vendor: 'copilot' });
 
-    if ((!model || !model.sendRequest) && retry <= 5) {
-      await sleep(1000);
-      return Copilot.getModel(retry + 1);
+    // Copilot can still be activating, wait for its models to be registered
+    if (models.length === 0) {
+      if (retry < 5) {
+        await sleep(1000);
+        return Copilot.getModel(retry + 1);
+      }
+      Logger.warning(`Copilot:getModel:: No GitHub Copilot chat models are available.`);
+      return;
     }
 
-    return model;
+    const family = Settings.get<string>(SETTING_COPILOT_FAMILY) || Copilot.defaultFamily;
+    const model = models.find((m) => m.family === family);
+    if (model) {
+      return model;
+    }
+
+    // The configured model is not available (ex. retired by GitHub), use another Copilot model
+    const fallback =
+      models.find((m) => m.family === Copilot.defaultFamily) ||
+      models.find((m) => /mini|luna/i.test(m.family)) ||
+      models[0];
+    Logger.warning(
+      `Copilot:getModel:: The "${family}" model is not available, using "${fallback.family}" instead. Available models: ${models
+        .map((m) => m.family)
+        .join(', ')}`
+    );
+    return fallback;
   }
 }

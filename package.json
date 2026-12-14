@@ -2223,7 +2223,7 @@
         },
         "frontMatter.copilot.family": {
           "type": "string",
-          "default": "gpt-5-mini",
+          "default": "gpt-5.6-luna",
           "markdownDescription": "%setting.frontMatter.copilot.family.markdownDescription%"
         },
         "frontMatter.copilot.enabled": {
